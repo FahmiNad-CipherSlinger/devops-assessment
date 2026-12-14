@@ -1,0 +1,45 @@
+# Git
+.git
+.gitignore
+
+# Python
+__pycache__
+*.py[cod]
+*$py.class
+*.so
+.Python
+.env
+.venv
+venv/
+ENV/
+env/
+.pytest_cache
+.coverage
+htmlcov/
+.mypy_cache
+.ruff_cache
+
+# IDE / OS
+.idea
+.vscode
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Docs and misc
+*.md
+!README.md
+docs/
+terraform/
+k8s/
+monitoring/
+scripts/
+.github/
+docker-compose*.yml
+*.log
+health_log.txt
+
+# Test artifacts
+coverage.xml
+.coverage.*

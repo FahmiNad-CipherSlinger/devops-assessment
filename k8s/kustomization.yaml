@@ -1,0 +1,21 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: devops-assessment
+
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - secret.yaml
+  - deployment.yaml
+  - service.yaml
+  - ingress.yaml
+  - hpa.yaml
+
+commonLabels:
+  app.kubernetes.io/part-of: devops-assessment
+  app.kubernetes.io/managed-by: kustomize
+
+images:
+  - name: ghcr.io/EXAMPLE/devops-assessment-service
+    newTag: "1.0.0"

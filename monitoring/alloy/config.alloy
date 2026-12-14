@@ -1,0 +1,84 @@
+// Grafana Alloy configuration
+// Discovers Docker containers and ships logs to Loki.
+// Parses structured JSON logs from the application to keep useful labels
+// while controlling cardinality (only level and a few static labels).
+
+logging {
+  level  = "info"
+  format = "logfmt"
+}
+
+// Discover all Docker containers
+discovery.docker "containers" {
+  host = "unix:///var/run/docker.sock"
+}
+
+// Relabel to keep useful metadata and drop high-cardinality fields
+discovery.relabel "containers" {
+  targets = discovery.docker.containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_log_stream"]
+    target_label  = "stream"
+  }
+
+  // Keep only a stable job label
+  rule {
+    target_label = "job"
+    replacement  = "docker"
+  }
+}
+
+// Collect container logs
+loki.source.docker "containers" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.relabel.containers.output
+  forward_to = [loki.process.app_logs.receiver]
+}
+
+// Process and parse structured JSON logs from the app
+loki.process "app_logs" {
+  // Parse JSON logs produced by the application
+  stage.json {
+    expressions = {
+      level      = "level",
+      message    = "message",
+      path       = "path",
+      method     = "method",
+      status     = "status_code",
+      duration   = "duration_ms",
+      environment = "environment",
+      version    = "version",
+    }
+  }
+
+  // Promote only low-cardinality labels
+  stage.labels {
+    values = {
+      level       = "",
+      environment = "",
+      // Intentionally omit path/method to keep cardinality low
+    }
+  }
+
+  // Drop noisy debug if any
+  stage.match {
+    selector = "{level=\"DEBUG\"}"
+    action   = "drop"
+  }
+
+  forward_to = [loki.write.default.receiver]
+}
+
+// Ship to Loki
+loki.write "default" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

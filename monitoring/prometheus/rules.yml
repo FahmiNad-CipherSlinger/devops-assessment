@@ -1,0 +1,51 @@
+groups:
+  - name: application
+    rules:
+      - alert: AppInstanceDown
+        expr: up{job="app"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Application instance is down"
+          description: "The DevOps assessment app has been unreachable for more than 1 minute."
+
+      - alert: HighErrorRate
+        expr: |
+          (
+            sum(rate(http_errors_total[5m])) 
+            / 
+            sum(rate(http_requests_total[5m]))
+          ) > 0.05
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High HTTP error rate"
+          description: "Error rate is above 5% for more than 2 minutes (current value: {{ $value | humanizePercentage }})."
+
+  - name: host
+    rules:
+      - alert: HostDiskUsageHigh
+        expr: |
+          (node_filesystem_avail_bytes{fstype!~"tmpfs|overlay"} 
+           / node_filesystem_size_bytes{fstype!~"tmpfs|overlay"}) < 0.20
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Host disk usage above 80%"
+          description: "Filesystem {{ $labels.mountpoint }} has less than 20% free space."
+
+  - name: containers
+    rules:
+      - alert: ContainerMemoryNearLimit
+        expr: |
+          (container_memory_working_set_bytes{name!=""} 
+           / container_spec_memory_limit_bytes{name!=""}) > 0.85
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Container memory close to limit"
+          description: "Container {{ $labels.name }} is using more than 85% of its memory limit."

@@ -1,0 +1,25 @@
+# Optional Ingress - requires an ingress controller (nginx, traefik, etc.)
+# Alternative: kubectl port-forward svc/devops-app 8080:80 -n devops-assessment
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: devops-app
+  namespace: devops-assessment
+  labels:
+    app.kubernetes.io/name: devops-assessment
+  annotations:
+    # Example for nginx ingress controller
+    nginx.ingress.kubernetes.io/rewrite-target: /
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: devops-app.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: devops-app
+                port:
+                  name: http
