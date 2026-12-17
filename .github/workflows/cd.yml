@@ -12,14 +12,14 @@ permissions:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: \${{ github.repository }}
+  IMAGE_NAME: ${{ github.repository }}
 
 jobs:
   build-and-push:
     name: Build multi-arch & push
     runs-on: ubuntu-latest
     outputs:
-      image_tag: \${{ steps.tag.outputs.image_tag }}
+      image_tag: ${{ steps.tag.outputs.image_tag }}
     steps:
       - uses: actions/checkout@v4
       - name: Set up QEMU
@@ -29,13 +29,13 @@ jobs:
       - name: Log in to GHCR
         uses: docker/login-action@v3
         with:
-          registry: \${{ env.REGISTRY }}
-          username: \${{ github.actor }}
-          password: \${{ secrets.GITHUB_TOKEN }}
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
       - name: Set immutable image tag
         id: tag
         shell: bash
-        run: echo "image_tag=sha-\${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+        run: echo "image_tag=sha-${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
       - name: Build and push multi-architecture image
         uses: docker/build-push-action@v6
         with:
@@ -43,13 +43,13 @@ jobs:
           platforms: linux/amd64,linux/arm64
           push: true
           tags: |
-            \${{ env.REGISTRY }}/\${{ env.IMAGE_NAME }}:\${{ steps.tag.outputs.image_tag }}
-            \${{ env.REGISTRY }}/\${{ env.IMAGE_NAME }}:main
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.tag.outputs.image_tag }}
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:main
           cache-from: type=gha
           cache-to: type=gha,mode=max
           labels: |
-            org.opencontainers.image.source=https://github.com/\${{ github.repository }}
-            org.opencontainers.image.revision=\${{ github.sha }}
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
 
   deploy-ec2:
     name: Deploy to EC2 with rollback
@@ -58,10 +58,10 @@ jobs:
     if: github.ref == 'refs/heads/main'
     environment: production
     env:
-      AWS_ROLE_ARN: \${{ secrets.AWS_ROLE_ARN }}
-      EC2_INSTANCE_ID: \${{ secrets.EC2_INSTANCE_ID }}
-      AWS_REGION: \${{ vars.AWS_REGION || 'us-east-1' }}
-      IMAGE: \${{ env.REGISTRY }}/\${{ env.IMAGE_NAME }}:\${{ needs.build-and-push.outputs.image_tag }}
+      AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
+      EC2_INSTANCE_ID: ${{ secrets.EC2_INSTANCE_ID }}
+      AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
+      IMAGE: ghcr.io/${{ github.repository }}:${{ needs.build-and-push.outputs.image_tag }}
     steps:
       - name: Explain deployment configuration
         if: env.AWS_ROLE_ARN == '' || env.EC2_INSTANCE_ID == ''
@@ -70,8 +70,8 @@ jobs:
         if: env.AWS_ROLE_ARN != '' && env.EC2_INSTANCE_ID != ''
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: \${{ env.AWS_ROLE_ARN }}
-          aws-region: \${{ env.AWS_REGION }}
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
       - name: Deploy through SSM and verify health
         if: env.AWS_ROLE_ARN != '' && env.EC2_INSTANCE_ID != ''
         shell: bash
@@ -121,7 +121,7 @@ jobs:
           echo "Deployment healthy: $IMAGE"
           REMOTE
           )
-          REMOTE_SCRIPT=\${REMOTE_SCRIPT//__IMAGE__/$IMAGE}
+          REMOTE_SCRIPT=${REMOTE_SCRIPT//__IMAGE__/$IMAGE}
           PARAMETERS=$(jq -cn --arg script "$REMOTE_SCRIPT" '{commands: [$script]}')
           COMMAND_ID=$(aws ssm send-command \
             --instance-ids "$EC2_INSTANCE_ID" \

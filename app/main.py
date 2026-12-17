@@ -4,25 +4,25 @@ A small production-ready FastAPI application with metrics, structured logging,
 and graceful shutdown.
 """
 
-import os
+import logging
 import signal
 import sys
 import time
-import logging
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 from typing import Any
 
+import uvicorn
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 from prometheus_client import (
+    CONTENT_TYPE_LATEST,
+    REGISTRY,
     Counter,
     Histogram,
     generate_latest,
-    CONTENT_TYPE_LATEST,
-    REGISTRY,
 )
 from pydantic_settings import BaseSettings
-import uvicorn
 
 
 class Settings(BaseSettings):
@@ -45,10 +45,8 @@ settings = Settings()
 class JSONFormatter(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
         import json
-        from datetime import datetime, timezone
-
         log_record = {
-            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "timestamp": datetime.now(UTC).isoformat(),
             "level": record.levelname,
             "logger": record.name,
             "message": record.getMessage(),

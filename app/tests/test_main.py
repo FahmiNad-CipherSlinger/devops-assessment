@@ -1,6 +1,7 @@
 """Unit tests for the DevOps Assessment web service."""
 
 import os
+
 import pytest
 from fastapi.testclient import TestClient
 
