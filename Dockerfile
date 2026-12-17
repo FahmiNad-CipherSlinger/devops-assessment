@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-FROM python:3.12.8-slim-bookworm AS builder
+FROM python:3.12.16-slim-bookworm AS builder
 WORKDIR /build
 # hadolint ignore=DL3008
 RUN apt-get update && apt-get install -y --no-install-recommends gcc \
@@ -7,7 +7,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends gcc \
 COPY app/requirements.txt .
 RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
 
-FROM python:3.12.8-slim-bookworm
+FROM python:3.12.16-slim-bookworm
 LABEL org.opencontainers.image.title="devops-assessment-service" \
       org.opencontainers.image.description="DevOps Engineer Assessment web service" \
       org.opencontainers.image.version="1.0.0" \

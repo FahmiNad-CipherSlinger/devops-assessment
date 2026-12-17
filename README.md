@@ -113,7 +113,7 @@ pytest tests/ -v --cov=. --cov-report=term-missing
 **Dockerfile highlights:**
 
 - Multi-stage build (builder → slim final image)
-- Base image pinned: `python:3.12.8-slim-bookworm`
+- Base image pinned: `python:3.12.16-slim-bookworm`
 - Runs as non-root user (`uid=1000`)
 - `HEALTHCHECK` against `/health`
 - OCI labels present
