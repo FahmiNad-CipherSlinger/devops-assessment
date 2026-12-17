@@ -12,7 +12,7 @@ permissions:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }}
+  IMAGE_NAME: fahminad-cipherslinger/devops-assessment
 
 jobs:
   build-and-push:
@@ -61,7 +61,7 @@ jobs:
       AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
       EC2_INSTANCE_ID: ${{ secrets.EC2_INSTANCE_ID }}
       AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
-      IMAGE: ghcr.io/${{ github.repository }}:${{ needs.build-and-push.outputs.image_tag }}
+      IMAGE: ghcr.io/fahminad-cipherslinger/devops-assessment:${{ needs.build-and-push.outputs.image_tag }}
     steps:
       - name: Explain deployment configuration
         if: env.AWS_ROLE_ARN == '' || env.EC2_INSTANCE_ID == ''
