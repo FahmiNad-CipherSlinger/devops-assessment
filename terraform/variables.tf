@@ -47,5 +47,11 @@ variable "key_name" {
 variable "allowed_cidr" {
   description = "CIDR allowed to reach the application port; restrict to trusted client IPs"
   type        = string
-  default     = "0.0.0.0/0"
+  default     = "127.0.0.1/32"
+}
+
+variable "github_oidc_provider_arn" {
+  description = "ARN of the account-level GitHub Actions OIDC provider (token.actions.githubusercontent.com)"
+  type        = string
+  default     = ""
 }

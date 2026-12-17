@@ -27,3 +27,8 @@ output "app_url" {
   description = "Application URL"
   value       = "http://${aws_eip.app.public_ip}:${var.app_port}"
 }
+
+output "github_actions_role_arn" {
+  description = "OIDC role ARN for GitHub Actions deployment; null until github_oidc_provider_arn is configured"
+  value       = try(aws_iam_role.github_actions[0].arn, null)
+}

@@ -12,51 +12,44 @@ permissions:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }}
+  IMAGE_NAME: \${{ github.repository }}
 
 jobs:
   build-and-push:
     name: Build multi-arch & push
     runs-on: ubuntu-latest
     outputs:
-      image_tag: ${{ steps.tag.outputs.image_tag }}
-      image_digest: ${{ steps.build.outputs.digest }}
+      image_tag: \${{ steps.tag.outputs.image_tag }}
     steps:
       - uses: actions/checkout@v4
-
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
-
       - name: Set up Buildx
         uses: docker/setup-buildx-action@v3
-
       - name: Log in to GHCR
         uses: docker/login-action@v3
         with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
+          registry: \${{ env.REGISTRY }}
+          username: \${{ github.actor }}
+          password: \${{ secrets.GITHUB_TOKEN }}
       - name: Set immutable image tag
         id: tag
         shell: bash
-        run: echo "image_tag=sha-${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
-
+        run: echo "image_tag=sha-\${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
       - name: Build and push multi-architecture image
-        id: build
         uses: docker/build-push-action@v6
         with:
           context: .
           platforms: linux/amd64,linux/arm64
           push: true
           tags: |
-            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.tag.outputs.image_tag }}
-            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:main
+            \${{ env.REGISTRY }}/\${{ env.IMAGE_NAME }}:\${{ steps.tag.outputs.image_tag }}
+            \${{ env.REGISTRY }}/\${{ env.IMAGE_NAME }}:main
           cache-from: type=gha
           cache-to: type=gha,mode=max
           labels: |
-            org.opencontainers.image.source=https://github.com/${{ github.repository }}
-            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=https://github.com/\${{ github.repository }}
+            org.opencontainers.image.revision=\${{ github.sha }}
 
   deploy-ec2:
     name: Deploy to EC2 with rollback
@@ -64,27 +57,31 @@ jobs:
     needs: build-and-push
     if: github.ref == 'refs/heads/main'
     environment: production
+    env:
+      AWS_ROLE_ARN: \${{ secrets.AWS_ROLE_ARN }}
+      EC2_INSTANCE_ID: \${{ secrets.EC2_INSTANCE_ID }}
+      AWS_REGION: \${{ vars.AWS_REGION || 'us-east-1' }}
+      IMAGE: \${{ env.REGISTRY }}/\${{ env.IMAGE_NAME }}:\${{ needs.build-and-push.outputs.image_tag }}
     steps:
+      - name: Explain deployment configuration
+        if: env.AWS_ROLE_ARN == '' || env.EC2_INSTANCE_ID == ''
+        run: echo "::notice::EC2 deployment skipped. Configure AWS_ROLE_ARN and EC2_INSTANCE_ID in the production environment."
       - name: Configure AWS credentials through OIDC
+        if: env.AWS_ROLE_ARN != '' && env.EC2_INSTANCE_ID != ''
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
-          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
-
+          role-to-assume: \${{ env.AWS_ROLE_ARN }}
+          aws-region: \${{ env.AWS_REGION }}
       - name: Deploy through SSM and verify health
-        env:
-          INSTANCE_ID: ${{ secrets.EC2_INSTANCE_ID }}
-          IMAGE: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ needs.build-and-push.outputs.image_tag }}
+        if: env.AWS_ROLE_ARN != '' && env.EC2_INSTANCE_ID != ''
         shell: bash
         run: |
           set -Eeuo pipefail
-
-          REMOTE_SCRIPT=$(cat <<REMOTE
+          REMOTE_SCRIPT=$(cat <<'REMOTE'
           #!/usr/bin/env bash
           set -Eeuo pipefail
-          IMAGE='''$IMAGE'''
+          IMAGE="__IMAGE__"
           HAD_PREVIOUS=false
-
           rollback() {
             rc=$?
             if [ "$rc" -ne 0 ]; then
@@ -98,18 +95,15 @@ jobs:
             exit "$rc"
           }
           trap rollback EXIT
-
           docker pull "$IMAGE"
           if docker inspect devops-app >/dev/null 2>&1; then
             docker stop devops-app
             docker rename devops-app devops-app-previous
             HAD_PREVIOUS=true
           fi
-
           docker run -d --name devops-app --restart unless-stopped \
             -p 8080:8080 -e PORT=8080 -e ENVIRONMENT=production \
             -e LOG_LEVEL=INFO "$IMAGE"
-
           HEALTHY=false
           for attempt in $(seq 1 30); do
             if curl --fail --silent http://127.0.0.1:8080/health >/dev/null; then
@@ -118,33 +112,30 @@ jobs:
             fi
             sleep 2
           done
-
           if [ "$HEALTHY" != "true" ]; then
             echo "Health check failed after 60 seconds."
             exit 1
           fi
-
           docker rm -f devops-app-previous >/dev/null 2>&1 || true
           trap - EXIT
           echo "Deployment healthy: $IMAGE"
           REMOTE
           )
-
+          REMOTE_SCRIPT=\${REMOTE_SCRIPT//__IMAGE__/$IMAGE}
           PARAMETERS=$(jq -cn --arg script "$REMOTE_SCRIPT" '{commands: [$script]}')
           COMMAND_ID=$(aws ssm send-command \
-            --instance-ids "$INSTANCE_ID" \
+            --instance-ids "$EC2_INSTANCE_ID" \
             --document-name AWS-RunShellScript \
             --parameters "$PARAMETERS" \
             --query 'Command.CommandId' --output text)
-
           echo "SSM command: $COMMAND_ID"
-          if ! aws ssm wait command-executed --command-id "$COMMAND_ID" --instance-id "$INSTANCE_ID"; then
+          if ! aws ssm wait command-executed --command-id "$COMMAND_ID" --instance-id "$EC2_INSTANCE_ID"; then
             aws ssm get-command-invocation --command-id "$COMMAND_ID" \
-              --instance-id "$INSTANCE_ID" --query '{Status:Status,Stdout:StandardOutputContent,Stderr:StandardErrorContent}' \
+              --instance-id "$EC2_INSTANCE_ID" \
+              --query '{Status:Status,Stdout:StandardOutputContent,Stderr:StandardErrorContent}' \
               --output json || true
             exit 1
           fi
-
           STATUS=$(aws ssm get-command-invocation --command-id "$COMMAND_ID" \
-            --instance-id "$INSTANCE_ID" --query Status --output text)
+            --instance-id "$EC2_INSTANCE_ID" --query Status --output text)
           test "$STATUS" = "Success"

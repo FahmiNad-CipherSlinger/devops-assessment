@@ -13,14 +13,12 @@ from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import FastAPI, Request, Response
-from fastapi.responses import JSONResponse, PlainTextResponse
+from fastapi.responses import JSONResponse
 from prometheus_client import (
     Counter,
     Histogram,
     generate_latest,
     CONTENT_TYPE_LATEST,
-    CollectorRegistry,
-    multiprocess,
     REGISTRY,
 )
 from pydantic_settings import BaseSettings
