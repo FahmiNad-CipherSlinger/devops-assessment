@@ -4,7 +4,7 @@ Production-ready end-to-end delivery of a small web service: containerization, C
 
 **Target level:** DevOps Engineer (2+ years)  
 **Timebox:** 72 hours  
-**Status:** Complete submission
+**Status:** CI tests, security scan, and multi-architecture image build verified; live AWS deployment requires account-specific setup.
 
 ---
 
@@ -31,6 +31,8 @@ Production-ready end-to-end delivery of a small web service: containerization, C
 ---
 
 ## 1. Prerequisites
+
+For AWS OIDC and EC2 deployment setup, follow [docs/AWS_OIDC_SETUP.md](docs/AWS_OIDC_SETUP.md).
 
 - Docker Engine 24+ and Docker Compose v2
 - Python 3.12+ (for local testing)
