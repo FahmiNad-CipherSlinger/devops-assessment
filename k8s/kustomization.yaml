@@ -6,7 +6,6 @@ namespace: devops-assessment
 resources:
   - namespace.yaml
   - configmap.yaml
-  - secret.yaml
   - deployment.yaml
   - service.yaml
   - ingress.yaml
@@ -17,5 +16,5 @@ commonLabels:
   app.kubernetes.io/managed-by: kustomize
 
 images:
-  - name: ghcr.io/EXAMPLE/devops-assessment-service
-    newTag: "1.0.0"
+  - name: ghcr.io/fahminad-cipherslinger/devops-assessment
+    newTag: main

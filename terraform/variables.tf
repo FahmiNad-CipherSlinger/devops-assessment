@@ -2,7 +2,6 @@ variable "environment" {
   description = "Environment name (staging or production)"
   type        = string
   default     = "staging"
-
   validation {
     condition     = contains(["staging", "production"], var.environment)
     error_message = "environment must be 'staging' or 'production'."
@@ -18,7 +17,7 @@ variable "aws_region" {
 variable "instance_type" {
   description = "EC2 instance type"
   type        = string
-  default     = "t3.micro" # Free-tier eligible
+  default     = "t3.micro"
 }
 
 variable "app_port" {
@@ -28,9 +27,9 @@ variable "app_port" {
 }
 
 variable "container_image" {
-  description = "Container image to run (including tag)"
+  description = "Public GHCR image and immutable tag to deploy"
   type        = string
-  default     = "ghcr.io/EXAMPLE/devops-assessment-service:1.0.0"
+  default     = "ghcr.io/fahminad-cipherslinger/devops-assessment:main"
 }
 
 variable "log_retention_days" {
@@ -40,13 +39,13 @@ variable "log_retention_days" {
 }
 
 variable "key_name" {
-  description = "Name of an existing EC2 key pair (optional, for SSH). Prefer SSM."
+  description = "Existing EC2 key pair (optional; SSM is preferred)"
   type        = string
   default     = null
 }
 
 variable "allowed_cidr" {
-  description = "CIDR allowed to reach the application port"
+  description = "CIDR allowed to reach the application port; restrict to trusted client IPs"
   type        = string
-  default     = "0.0.0.0/0" # Restrict in production
+  default     = "0.0.0.0/0"
 }
